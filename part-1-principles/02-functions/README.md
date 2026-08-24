@@ -94,6 +94,51 @@ The thing being modified is now the receiver, where the reader expects mutation 
 
 Output arguments were a real necessity pre-OO. They mostly aren't now.
 
+### Extract try/catch blocks — error handling is one thing
+![Extract try/catch blocks](images/extract-try-catch-blocks.png)
+
+`try`/`catch` blocks are ugly on their own. They confuse the structure of the code and **mix error processing with normal processing** — two altitudes, two reasons to change, one function. So extract the bodies of the `try` and the `catch` into functions of their own:
+
+![Error handling is one thing](images/error-handling-is-one-thing.png)
+
+```java
+public void delete(Page page) {
+    try {
+        deletePageAndAllReferences(page);
+    } catch (Exception e) {
+        logError(e);
+    }
+}
+
+private void deletePageAndAllReferences(Page page) throws Exception {
+    deletePage(page);
+    registry.deleteReference(page.name);
+    configKeys.deleteKey(page.name.makeKey());
+}
+
+private void logError(Exception e) {
+    logger.log(e.getMessage());
+}
+```
+
+`delete` is now **all about error processing** — easy to understand and then ignore. `deletePageAndAllReferences` is **all about deleting a page** — error handling can be ignored. Each can be read and modified without the other in your head.
+
+**Error handling is one thing.** A function that handles errors should do nothing else. That's what saves the refactor from violating the one-thing rule: `delete` isn't "deleting *and* logging", it's "run this operation, deal with failure" — a single concept whose body happens to be a `try`/`catch`.
+
+**The structural test:** `try` should be the **first word in the function**, and there should be **nothing after** the `catch`/`finally` block. Anything sitting outside the try/catch means the function is doing error handling *plus* something else.
+
+```java
+// BAD — error handling is not the only thing here
+void delete(Page page) {
+    validate(page);            // <- before the try
+    try { deletePageAndAllReferences(page); }
+    catch (Exception e) { logError(e); }
+    notifyListeners();         // <- after the catch
+}
+```
+
+The extraction test agrees. Before extracting, `delete` yielded two real new concepts (`deletePageAndAllReferences`, `logError`) — so it was doing more than one thing. Afterwards nothing is left to extract but the `try`/`catch` scaffolding itself, and scaffolding isn't a concept.
+
 ## Notes / things I want to remember
 
 **The Stepdown Rule.** The whole program should read top to bottom as a series of TO paragraphs, each descending a single level of abstraction:
