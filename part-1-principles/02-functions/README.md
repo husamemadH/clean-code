@@ -65,6 +65,35 @@ A function is doing more than one thing if you can extract another function from
 
 If nothing is left to extract by that standard, the function is already doing one thing.
 
+### Output arguments
+![Output arguments](images/output-arguments.png)
+
+Arguments are read as **inputs**. That expectation is so strong that an argument the function secretly *writes to* is a trap:
+
+```java
+appendFooter(s);
+```
+
+Does it append `s` as a footer to something? Or append some footer to `s`? You can't tell from the call site. You go look:
+
+```java
+public void appendFooter(StringBuffer report)
+```
+
+Now you know — but you paid for it. **Anything that forces you to check the signature is a double-take**, the same cognitive break as the `assertEquals(message, expected, actual)` triad. The declaration clarifies; it doesn't excuse.
+
+The fix in an OO language is that you already *have* an output argument — it's `this`:
+
+```java
+report.appendFooter();
+```
+
+The thing being modified is now the receiver, where the reader expects mutation to land. Nothing to look up.
+
+> If your function must change the state of something, have it change the state of its **owning object**.
+
+Output arguments were a real necessity pre-OO. They mostly aren't now.
+
 ## Notes / things I want to remember
 
 **The Stepdown Rule.** The whole program should read top to bottom as a series of TO paragraphs, each descending a single level of abstraction:
